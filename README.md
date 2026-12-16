@@ -75,26 +75,29 @@ console.log(
 ## Testing
 
 This script is mainly indented to be used in CI pipelines. To test
-things locally, get current values from your CI environment and store
-then in a `.env.local` file (see [`.env.example`](./.env.example) for an
-example how it can lok like), then use `dotenv-cli` to pass them as
-command line arguments:
+things locally, you might use GitHub CLI to get current values:
 
 ```sh
-cd PATH_TO_CHECK_LICENSES_REPO
-npx dotenv-cli -e .env.test -- sh -c '\
-  npx . \
-    --allow-licenses="$LICENSE_CHECK_ALLOW_LICENSES_GLOBAL" \
-    --allow-licenses="$LICENSE_CHECK_ALLOW_LICENSES" \
-    --allow-licenses-dev="$LICENSE_CHECK_ALLOW_LICENSES_DEV_GLOBAL" \
-    --allow-licenses-dev="$LICENSE_CHECK_ALLOW_LICENSES_DEV" \
-    --exclude-packages="$LICENSE_CHECK_EXCLUDE_PACKAGES_GLOBAL" \
-    --exclude-packages="$LICENSE_CHECK_EXCLUDE_PACKAGES" \
-    --exclude-packages-dev="$LICENSE_CHECK_EXCLUDE_PACKAGES_DEV_GLOBAL" \
-    --exclude-packages-dev="$LICENSE_CHECK_EXCLUDE_PACKAGES_DEV" \
-    --clarifications="$LICENSE_CHECK_CLARIFICATIONS" \
-    PATH_TO_YOUR_PROJECT \
-  '
+org=$( gh repo view --json owner --jq .owner.login )
+LICENSE_CHECK_ALLOW_LICENSES_GLOBAL=$( gh variable get --org "$org" LICENSE_CHECK_ALLOW_LICENSES_GLOBAL )
+LICENSE_CHECK_ALLOW_LICENSES_DEV_GLOBAL=$( gh variable get --org "$org" LICENSE_CHECK_ALLOW_LICENSES_DEV_GLOBAL )
+LICENSE_CHECK_ALLOW_LICENSES_DEV=$( gh variable get LICENSE_CHECK_ALLOW_LICENSES_DEV )
+LICENSE_CHECK_EXCLUDE_PACKAGES_GLOBAL=$( gh variable get --org "$org" LICENSE_CHECK_EXCLUDE_PACKAGES_GLOBAL )
+LICENSE_CHECK_EXCLUDE_PACKAGES_DEV_GLOBAL=$( gh variable get --org "$org" LICENSE_CHECK_EXCLUDE_PACKAGES_DEV_GLOBAL )
+LICENSE_CHECK_CLARIFICATIONS=$( gh variable get --org "$org" LICENSE_CHECK_CLARIFICATIONS )
+
+cd __PATH_TO_YOUR_PROJECT__
+npx __PATH_TO_CHECK_LICENSES_REPO__ \
+  --allow-licenses="$LICENSE_CHECK_ALLOW_LICENSES_GLOBAL" \
+  --allow-licenses="$( gh variable get LICENSE_CHECK_ALLOW_LICENSES )" \
+  --allow-licenses-dev="$LICENSE_CHECK_ALLOW_LICENSES_DEV_GLOBAL" \
+  --allow-licenses-dev="$LICENSE_CHECK_ALLOW_LICENSES_DEV" \
+  --exclude-packages="$LICENSE_CHECK_EXCLUDE_PACKAGES_GLOBAL" \
+  --exclude-packages="$( gh variable get LICENSE_CHECK_EXCLUDE_PACKAGES )" \
+  --exclude-packages-dev="$LICENSE_CHECK_EXCLUDE_PACKAGES_DEV_GLOBAL" \
+  --exclude-packages-dev="$( gh variable get LICENSE_CHECK_EXCLUDE_PACKAGES_DEV )" \
+  --clarifications="$LICENSE_CHECK_CLARIFICATIONS" \
+  .
 ```
 
 ## Debugging
