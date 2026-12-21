@@ -3,7 +3,6 @@ import { unlinkSync, type Stats } from 'node:fs';
 import { stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { promisify } from 'node:util';
 
 import { initFast } from 'license-checker-evergreen';
 import spdxLicenseIds from 'spdx-license-ids' with { type: 'json' };
@@ -50,10 +49,24 @@ type LicenceCheckerResult = Array<PackageInfo>;
 type LicenceCheckerRealArgs = Parameters<typeof initFast>[0];
 type LicenceCheckerRealResult = Parameters<Parameters<typeof initFast>[1]>[1];
 
-const licenseChecker = promisify<LicenceCheckerArgs, LicenceCheckerResult>(
-  // eslint-disable-next-line @typescript-eslint/no-misused-promises -- initFast already returna s promise, but it doesn’t resolve to anything and it returns data via a callback
-  initFast,
-);
+/**
+ * `initFast` returns a promise, but it resolves to nothing: data comes via
+ * the callback, while some errors only reject the returned promise.
+ * Listen to both.
+ */
+function licenseChecker(
+  args: LicenceCheckerArgs,
+): Promise<LicenceCheckerResult> {
+  return new Promise((resolve, reject) => {
+    void initFast(args, (error: Error | null, result: LicenceCheckerResult) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve(result);
+      }
+    }).catch(reject);
+  });
+}
 
 export type Clarifications = Record<
   string,
